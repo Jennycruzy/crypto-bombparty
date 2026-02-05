@@ -243,18 +243,24 @@ export function GameLobby({
 
       {/* Footer */}
       <footer className="border-t border-border py-6">
-        <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
+        <div className="container mx-auto px-4 text-center text-sm text-muted-foreground space-y-2">
           <p>
             Powered by{" "}
             <a
               href="https://genlayer.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="text-primary hover:underline font-semibold"
             >
               GenLayer
             </a>{" "}
-            - The Intelligence Layer of the Internet
+            Intelligent Contracts
+          </p>
+          <p>
+            Made with{" "}
+            <span className="text-red-500 inline-block animate-pulse">&hearts;</span>{" "}
+            by{" "}
+            <span className="text-primary font-semibold">jennycruzy</span>
           </p>
         </div>
       </footer>

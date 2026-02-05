@@ -141,17 +141,26 @@ export function GameOver({
         </Button>
 
         {/* Footer */}
-        <p className="text-sm text-muted-foreground">
-          Powered by{" "}
-          <a
-            href="https://genlayer.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary hover:underline"
-          >
-            GenLayer
-          </a>
-        </p>
+        <div className="text-sm text-muted-foreground space-y-1">
+          <p>
+            Powered by{" "}
+            <a
+              href="https://genlayer.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline font-semibold"
+            >
+              GenLayer
+            </a>{" "}
+            Intelligent Contracts
+          </p>
+          <p>
+            Made with{" "}
+            <span className="text-red-500 inline-block animate-pulse">&hearts;</span>{" "}
+            by{" "}
+            <span className="text-primary font-semibold">jennycruzy</span>
+          </p>
+        </div>
       </div>
     </div>
   );
