@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { Bomb } from "@/components/bomb";
+import { LetterDisplay } from "@/components/letter-display";
+import { GameInput } from "@/components/game-input";
+import { PlayerList } from "@/components/player-list";
+import { UsedTokens } from "@/components/used-tokens";
+import type { Player } from "@/lib/game-store";
+
+interface GameScreenProps {
+  players: Player[];
+  currentPlayerIndex: number;
+  currentLetters: string;
+  timeRemaining: number;
+  maxTime: number;
+  roundNumber: number;
+  usedTokens: string[];
+  currentInput: string;
+  inputError: string | null;
+  lastResult: "correct" | "wrong" | "timeout" | null;
+  onInputChange: (value: string) => void;
+  onSubmit: (answer: string) => "correct" | "wrong" | "duplicate";
+  onNextTurn: () => void;
+  onDecrementTime: () => void;
+  onHandleTimeout: () => void;
+  onSetInputError: (error: string | null) => void;
+  onSetLastResult: (result: "correct" | "wrong" | "timeout" | null) => void;
+}
+
+export function GameScreen({
+  players,
+  currentPlayerIndex,
+  currentLetters,
+  timeRemaining,
+  maxTime,
+  roundNumber,
+  usedTokens,
+  currentInput,
+  inputError,
+  lastResult,
+  onInputChange,
+  onSubmit,
+  onNextTurn,
+  onDecrementTime,
+  onHandleTimeout,
+  onSetInputError,
+  onSetLastResult,
+}: GameScreenProps) {
+  const [isExploding, setIsExploding] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const currentPlayer = players[currentPlayerIndex];
+
+  // Timer logic
+  useEffect(() => {
+    if (isPaused || isExploding) return;
+
+    const timer = setInterval(() => {
+      if (timeRemaining > 0) {
+        onDecrementTime();
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timeRemaining, isPaused, isExploding, onDecrementTime]);
+
+  // Handle timeout
+  useEffect(() => {
+    if (timeRemaining === 0 && !isExploding) {
+      setIsExploding(true);
+      onHandleTimeout();
+
+      // Reset after explosion animation
+      setTimeout(() => {
+        setIsExploding(false);
+        onNextTurn();
+      }, 1500);
+    }
+  }, [timeRemaining, isExploding, onHandleTimeout, onNextTurn]);
+
+  const handleSubmit = useCallback(
+    (answer: string) => {
+      const result = onSubmit(answer);
+
+      if (result === "duplicate") {
+        onSetInputError("Token already used!");
+        return;
+      }
+
+      if (result === "correct") {
+        onSetLastResult("correct");
+        // Brief pause to show success, then next turn
+        setIsPaused(true);
+        setTimeout(() => {
+          setIsPaused(false);
+          onNextTurn();
+        }, 1000);
+      } else {
+        onSetLastResult("wrong");
+        onSetInputError("Not a valid crypto token!");
+      }
+    },
+    [onSubmit, onSetInputError, onSetLastResult, onNextTurn]
+  );
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header */}
+      <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+          <h1 className="text-xl md:text-2xl font-bold">
+            <span className="text-foreground">CRYPTO</span>{" "}
+            <span className="text-primary">BOMB</span>
+          </h1>
+
+          <div className="flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">Round</span>
+              <span className="font-mono font-bold text-primary">
+                {roundNumber}
+              </span>
+            </div>
+            <div className="hidden md:flex items-center gap-2">
+              <span className="text-muted-foreground">Tokens Used</span>
+              <span className="font-mono font-bold">{usedTokens.length}</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Game Area */}
+      <main className="flex-1 container mx-auto px-4 py-6 md:py-10">
+        <div className="grid lg:grid-cols-[1fr,300px] gap-8 max-w-6xl mx-auto">
+          {/* Game Area */}
+          <div className="space-y-8">
+            {/* Current Player Banner */}
+            <div className="text-center">
+              <p className="text-muted-foreground text-sm uppercase tracking-widest mb-1">
+                Current Turn
+              </p>
+              <h2
+                className="text-3xl md:text-4xl font-bold text-primary"
+                style={{ textShadow: "0 0 20px hsl(var(--primary) / 0.5)" }}
+              >
+                {currentPlayer?.name || "Player"}
+              </h2>
+            </div>
+
+            {/* Letters Display */}
+            <div className="text-center space-y-2">
+              <p className="text-sm text-muted-foreground uppercase tracking-widest">
+                Name a token containing
+              </p>
+              <LetterDisplay letters={currentLetters} />
+            </div>
+
+            {/* Bomb */}
+            <div className="flex justify-center py-4">
+              <Bomb
+                timeRemaining={timeRemaining}
+                maxTime={maxTime}
+                isExploding={isExploding}
+              />
+            </div>
+
+            {/* Input */}
+            <GameInput
+              currentInput={currentInput}
+              onInputChange={onInputChange}
+              onSubmit={handleSubmit}
+              disabled={isExploding || isPaused}
+              error={inputError}
+              lastResult={lastResult}
+              requiredLetters={currentLetters}
+              playerName={currentPlayer?.name}
+            />
+
+            {/* Used Tokens */}
+            <UsedTokens tokens={usedTokens} />
+          </div>
+
+          {/* Sidebar - Players */}
+          <aside className="lg:border-l lg:border-border lg:pl-8">
+            <PlayerList
+              players={players}
+              currentPlayerIndex={currentPlayerIndex}
+              isPlaying={true}
+            />
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}
