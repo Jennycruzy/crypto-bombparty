@@ -170,12 +170,10 @@ export interface Player {
   score: number;
   lives: number;
   isActive: boolean;
-  walletAddress?: string;
 }
 
 export interface GameState {
   gamePhase: "lobby" | "playing" | "gameOver";
-  isConnected: boolean;
   players: Player[];
   currentPlayerIndex: number;
   currentLetters: string;
@@ -186,14 +184,12 @@ export interface GameState {
   currentInput: string;
   inputError: string | null;
   lastResult: "correct" | "wrong" | "timeout" | null;
-  privateKey: string | null;
-  walletAddress: string | null;
   winner: Player | null;
 }
 
 type GameAction =
   | { type: "SET_GAME_PHASE"; phase: "lobby" | "playing" | "gameOver" }
-  | { type: "ADD_PLAYER"; name: string; walletAddress?: string }
+  | { type: "ADD_PLAYER"; name: string }
   | { type: "REMOVE_PLAYER"; id: string }
   | { type: "START_GAME" }
   | { type: "SUBMIT_ANSWER"; answer: string }
@@ -203,7 +199,6 @@ type GameAction =
   | { type: "SET_CURRENT_INPUT"; input: string }
   | { type: "SET_INPUT_ERROR"; error: string | null }
   | { type: "SET_LAST_RESULT"; result: "correct" | "wrong" | "timeout" | null }
-  | { type: "CONNECT_WALLET"; privateKey: string }
   | { type: "RESET_GAME" };
 
 function generateLetters(): string {
@@ -234,7 +229,6 @@ function validateToken(token: string, letters: string): boolean {
 
 const initialState: GameState = {
   gamePhase: "lobby",
-  isConnected: false,
   players: [],
   currentPlayerIndex: 0,
   currentLetters: "",
@@ -245,8 +239,6 @@ const initialState: GameState = {
   currentInput: "",
   inputError: null,
   lastResult: null,
-  privateKey: null,
-  walletAddress: null,
   winner: null,
 };
 
@@ -266,7 +258,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
             score: 0,
             lives: 3,
             isActive: true,
-            walletAddress: action.walletAddress,
           },
         ],
       };
@@ -391,17 +382,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
     case "SET_LAST_RESULT":
       return { ...state, lastResult: action.result };
 
-    case "CONNECT_WALLET": {
-      const mockAddress =
-        "0x" + action.privateKey.substring(0, 40).padStart(40, "0").toLowerCase();
-      return {
-        ...state,
-        privateKey: action.privateKey,
-        walletAddress: mockAddress,
-        isConnected: true,
-      };
-    }
-
     case "RESET_GAME":
       return initialState;
 
@@ -413,7 +393,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
 interface GameContextValue {
   state: GameState;
   setGamePhase: (phase: "lobby" | "playing" | "gameOver") => void;
-  addPlayer: (name: string, walletAddress?: string) => void;
+  addPlayer: (name: string) => void;
   removePlayer: (id: string) => void;
   startGame: () => void;
   submitAnswer: (answer: string) => "correct" | "wrong" | "duplicate";
@@ -423,8 +403,8 @@ interface GameContextValue {
   setCurrentInput: (input: string) => void;
   setInputError: (error: string | null) => void;
   setLastResult: (result: "correct" | "wrong" | "timeout" | null) => void;
-  connectWallet: (privateKey: string) => void;
   resetGame: () => void;
+  connectWallet: () => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -439,8 +419,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const addPlayer = useCallback((name: string, walletAddress?: string) => {
-    dispatch({ type: "ADD_PLAYER", name, walletAddress });
+  const addPlayer = useCallback((name: string) => {
+    dispatch({ type: "ADD_PLAYER", name });
   }, []);
 
   const removePlayer = useCallback((id: string) => {
@@ -491,10 +471,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const connectWallet = useCallback((privateKey: string) => {
-    dispatch({ type: "CONNECT_WALLET", privateKey });
-  }, []);
-
   const resetGame = useCallback(() => {
     dispatch({ type: "RESET_GAME" });
   }, []);
@@ -514,7 +490,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setCurrentInput,
         setInputError,
         setLastResult,
-        connectWallet,
         resetGame,
       }}
     >

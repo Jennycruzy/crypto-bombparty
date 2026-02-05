@@ -18,7 +18,6 @@ function GameContent() {
     setCurrentInput,
     setInputError,
     setLastResult,
-    connectWallet,
     resetGame,
   } = useGame();
 
@@ -29,8 +28,6 @@ function GameContent() {
         onAddPlayer={addPlayer}
         onRemovePlayer={removePlayer}
         onStartGame={startGame}
-        isConnected={state.isConnected}
-        onConnectWallet={connectWallet}
       />
     );
   }

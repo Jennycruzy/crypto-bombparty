@@ -1,21 +1,12 @@
 "use client";
 
-import React from "react"
-
+import React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PlayerList } from "@/components/player-list";
-import {
-  UserPlus,
-  Play,
-  Wallet,
-  Zap,
-  Trophy,
-  Clock,
-  Target,
-} from "lucide-react";
+import { UserPlus, Play, Trophy, Clock, Target } from "lucide-react";
 import type { Player } from "@/lib/game-state";
 
 interface GameLobbyProps {
@@ -23,8 +14,6 @@ interface GameLobbyProps {
   onAddPlayer: (name: string) => void;
   onRemovePlayer: (id: string) => void;
   onStartGame: () => void;
-  isConnected: boolean;
-  onConnectWallet: (key: string) => void;
 }
 
 export function GameLobby({
@@ -32,23 +21,14 @@ export function GameLobby({
   onAddPlayer,
   onRemovePlayer,
   onStartGame,
-  isConnected,
-  onConnectWallet,
 }: GameLobbyProps) {
   const [playerName, setPlayerName] = useState("");
-  const [privateKey, setPrivateKey] = useState("");
 
   const handleAddPlayer = (e: React.FormEvent) => {
     e.preventDefault();
     if (playerName.trim()) {
       onAddPlayer(playerName.trim());
       setPlayerName("");
-    }
-  };
-
-  const handleConnect = () => {
-    if (privateKey.trim()) {
-      onConnectWallet(privateKey.trim());
     }
   };
 
@@ -121,48 +101,8 @@ export function GameLobby({
       {/* Main Content */}
       <div className="container mx-auto px-4 pb-20">
         <div className="grid lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
-          {/* Left Column - Wallet & Add Players */}
+          {/* Left Column - Add Players */}
           <div className="space-y-6">
-            {/* Wallet Connection */}
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Wallet className="w-5 h-5" />
-                  GenLayer Wallet
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {isConnected ? (
-                  <div className="flex items-center gap-2 text-green-500">
-                    <div className="w-2 h-2 rounded-full bg-green-500" />
-                    <span className="text-sm">Connected to GenLayer Testnet</span>
-                  </div>
-                ) : (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      Connect your wallet to record scores on-chain (optional)
-                    </p>
-                    <div className="flex gap-2">
-                      <Input
-                        type="password"
-                        placeholder="Enter private key..."
-                        value={privateKey}
-                        onChange={(e) => setPrivateKey(e.target.value)}
-                        className="flex-1"
-                      />
-                      <Button onClick={handleConnect} variant="outline">
-                        <Zap className="w-4 h-4 mr-2" />
-                        Connect
-                      </Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      For demo purposes. In production, use MetaMask integration.
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-
             {/* Add Player */}
             <Card className="bg-card border-border">
               <CardHeader>
