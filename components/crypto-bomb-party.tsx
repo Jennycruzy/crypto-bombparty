@@ -1,6 +1,6 @@
 "use client";
 
-import { GameProvider, useGame } from "@/lib/game-context";
+import { GameProvider, useGame } from "@/lib/game-state";
 import { GameLobby } from "@/components/game-lobby";
 import { GameScreen } from "@/components/game-screen";
 import { GameOver } from "@/components/game-over";
