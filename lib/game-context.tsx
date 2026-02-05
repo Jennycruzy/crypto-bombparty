@@ -1,0 +1,532 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useReducer,
+  useCallback,
+  type ReactNode,
+} from "react";
+import { CRYPTO_TOKENS } from "./genlayer";
+
+// Letter combinations that can appear in crypto token names
+const LETTER_COMBINATIONS = [
+  "BIT",
+  "ETH",
+  "SOL",
+  "ADA",
+  "DOT",
+  "AVA",
+  "LIN",
+  "POL",
+  "UNI",
+  "AAV",
+  "COM",
+  "MAK",
+  "SYN",
+  "CUR",
+  "SUS",
+  "COS",
+  "ALG",
+  "TEZ",
+  "STE",
+  "RIP",
+  "DOG",
+  "SHI",
+  "ARB",
+  "OPT",
+  "FAN",
+  "NEA",
+  "HED",
+  "HAR",
+  "ZIL",
+  "DEC",
+  "SAN",
+  "AXI",
+  "GAL",
+  "ENJ",
+  "IMM",
+  "LOO",
+  "RAY",
+  "SER",
+  "ORC",
+  "MAR",
+  "LID",
+  "ROC",
+  "FRA",
+  "CON",
+  "BAL",
+  "BAN",
+  "KYB",
+  "TRA",
+  "PER",
+  "DYD",
+  "GMX",
+  "GAI",
+  "BON",
+  "PEP",
+  "FLO",
+  "WOJ",
+  "TUR",
+  "BTC",
+  "XRP",
+  "XLM",
+  "XTZ",
+  "LTC",
+  "MKR",
+  "SNX",
+  "YFI",
+  "CRV",
+  "CAK",
+  "ATO",
+  "EGL",
+  "ONE",
+  "MAN",
+  "AXS",
+  "LRC",
+  "SRM",
+  "CVX",
+  "BNT",
+  "KNC",
+  "JOE",
+  "GNS",
+  "WLD",
+  "SEI",
+  "SUI",
+  "APT",
+  "INJ",
+  "TIA",
+  "PYT",
+  "JTO",
+  "JUP",
+  "RND",
+  "FET",
+  "AGI",
+  "OCE",
+  "NMR",
+  "GRT",
+  "HNT",
+  "WEN",
+  "BOM",
+  "POP",
+  "MEW",
+  "DEG",
+  "AER",
+  "VIR",
+  "PRI",
+  "BEA",
+  "PIX",
+  "RON",
+  "AKT",
+  "GRA",
+  "TAO",
+  "OND",
+  "ENA",
+  "REZ",
+  "EIG",
+  "ZRO",
+  "ZKS",
+  "STR",
+  "DYM",
+  "ALT",
+  "MOD",
+  "BLA",
+  "SCR",
+  "BAS",
+  "WIF",
+  "NEI",
+  "GOA",
+  "PNU",
+  "ACT",
+  "MOO",
+  "SPX",
+  "GIG",
+  "CHI",
+  "FAR",
+  "ZER",
+  "SWA",
+  "AIX",
+  "ELI",
+  "LUN",
+  "UST",
+  "MIM",
+  "SPE",
+  "ICE",
+  "TIM",
+  "MEM",
+  "OHM",
+  "BTR",
+  "JPE",
+  "BNB",
+  "OKB",
+  "KCS",
+  "LEO",
+  "CRO",
+];
+
+export interface Player {
+  id: string;
+  name: string;
+  score: number;
+  lives: number;
+  isActive: boolean;
+  walletAddress?: string;
+}
+
+export interface GameState {
+  gamePhase: "lobby" | "playing" | "gameOver";
+  isConnected: boolean;
+  players: Player[];
+  currentPlayerIndex: number;
+  currentLetters: string;
+  timeRemaining: number;
+  maxTime: number;
+  roundNumber: number;
+  usedTokens: string[];
+  currentInput: string;
+  inputError: string | null;
+  lastResult: "correct" | "wrong" | "timeout" | null;
+  privateKey: string | null;
+  walletAddress: string | null;
+  winner: Player | null;
+}
+
+type GameAction =
+  | { type: "SET_GAME_PHASE"; phase: "lobby" | "playing" | "gameOver" }
+  | { type: "ADD_PLAYER"; name: string; walletAddress?: string }
+  | { type: "REMOVE_PLAYER"; id: string }
+  | { type: "START_GAME" }
+  | { type: "SUBMIT_ANSWER"; answer: string }
+  | { type: "NEXT_TURN" }
+  | { type: "DECREMENT_TIME" }
+  | { type: "HANDLE_TIMEOUT" }
+  | { type: "SET_CURRENT_INPUT"; input: string }
+  | { type: "SET_INPUT_ERROR"; error: string | null }
+  | { type: "SET_LAST_RESULT"; result: "correct" | "wrong" | "timeout" | null }
+  | { type: "CONNECT_WALLET"; privateKey: string }
+  | { type: "RESET_GAME" };
+
+function generateLetters(): string {
+  return LETTER_COMBINATIONS[
+    Math.floor(Math.random() * LETTER_COMBINATIONS.length)
+  ];
+}
+
+function generateId(): string {
+  return Math.random().toString(36).substring(2, 9);
+}
+
+function validateToken(token: string, letters: string): boolean {
+  const upperToken = token.toUpperCase().trim();
+  const upperLetters = letters.toUpperCase();
+
+  if (!upperToken.includes(upperLetters)) {
+    return false;
+  }
+
+  return CRYPTO_TOKENS.some(
+    (t) =>
+      t.toUpperCase() === upperToken ||
+      t.toUpperCase().includes(upperToken) ||
+      upperToken.includes(t.toUpperCase())
+  );
+}
+
+const initialState: GameState = {
+  gamePhase: "lobby",
+  isConnected: false,
+  players: [],
+  currentPlayerIndex: 0,
+  currentLetters: "",
+  timeRemaining: 10,
+  maxTime: 10,
+  roundNumber: 1,
+  usedTokens: [],
+  currentInput: "",
+  inputError: null,
+  lastResult: null,
+  privateKey: null,
+  walletAddress: null,
+  winner: null,
+};
+
+function gameReducer(state: GameState, action: GameAction): GameState {
+  switch (action.type) {
+    case "SET_GAME_PHASE":
+      return { ...state, gamePhase: action.phase };
+
+    case "ADD_PLAYER":
+      return {
+        ...state,
+        players: [
+          ...state.players,
+          {
+            id: generateId(),
+            name: action.name,
+            score: 0,
+            lives: 3,
+            isActive: true,
+            walletAddress: action.walletAddress,
+          },
+        ],
+      };
+
+    case "REMOVE_PLAYER":
+      return {
+        ...state,
+        players: state.players.filter((p) => p.id !== action.id),
+      };
+
+    case "START_GAME":
+      return {
+        ...state,
+        gamePhase: "playing",
+        currentLetters: generateLetters(),
+        timeRemaining: 10,
+        roundNumber: 1,
+        usedTokens: [],
+        currentPlayerIndex: 0,
+        winner: null,
+        players: state.players.map((p) => ({
+          ...p,
+          score: 0,
+          lives: 3,
+          isActive: true,
+        })),
+      };
+
+    case "SUBMIT_ANSWER": {
+      const upperAnswer = action.answer.toUpperCase().trim();
+      if (state.usedTokens.includes(upperAnswer)) {
+        return state;
+      }
+      const isValid = validateToken(action.answer, state.currentLetters);
+      if (isValid) {
+        const updatedPlayers = [...state.players];
+        updatedPlayers[state.currentPlayerIndex] = {
+          ...updatedPlayers[state.currentPlayerIndex],
+          score: updatedPlayers[state.currentPlayerIndex].score + 10,
+        };
+        return {
+          ...state,
+          usedTokens: [...state.usedTokens, upperAnswer],
+          players: updatedPlayers,
+          currentInput: "",
+          lastResult: "correct",
+        };
+      }
+      return { ...state, lastResult: "wrong" };
+    }
+
+    case "NEXT_TURN": {
+      const activePlayers = state.players.filter((p) => p.isActive);
+      if (activePlayers.length <= 1) {
+        return {
+          ...state,
+          gamePhase: "gameOver",
+          winner: activePlayers[0] || null,
+        };
+      }
+
+      let nextIndex = (state.currentPlayerIndex + 1) % state.players.length;
+      while (!state.players[nextIndex].isActive) {
+        nextIndex = (nextIndex + 1) % state.players.length;
+      }
+
+      const newRound =
+        nextIndex <= state.currentPlayerIndex
+          ? state.roundNumber + 1
+          : state.roundNumber;
+      const newMaxTime = Math.max(5, 10 - Math.floor(newRound / 3));
+
+      return {
+        ...state,
+        currentPlayerIndex: nextIndex,
+        currentLetters: generateLetters(),
+        timeRemaining: newMaxTime,
+        maxTime: newMaxTime,
+        roundNumber: newRound,
+        currentInput: "",
+        inputError: null,
+        lastResult: null,
+      };
+    }
+
+    case "DECREMENT_TIME":
+      return {
+        ...state,
+        timeRemaining: Math.max(0, state.timeRemaining - 1),
+      };
+
+    case "HANDLE_TIMEOUT": {
+      const updatedPlayers = [...state.players];
+      const currentPlayer = updatedPlayers[state.currentPlayerIndex];
+
+      if (currentPlayer.lives > 1) {
+        updatedPlayers[state.currentPlayerIndex] = {
+          ...currentPlayer,
+          lives: currentPlayer.lives - 1,
+        };
+      } else {
+        updatedPlayers[state.currentPlayerIndex] = {
+          ...currentPlayer,
+          lives: 0,
+          isActive: false,
+        };
+      }
+
+      return {
+        ...state,
+        players: updatedPlayers,
+        lastResult: "timeout",
+      };
+    }
+
+    case "SET_CURRENT_INPUT":
+      return { ...state, currentInput: action.input };
+
+    case "SET_INPUT_ERROR":
+      return { ...state, inputError: action.error };
+
+    case "SET_LAST_RESULT":
+      return { ...state, lastResult: action.result };
+
+    case "CONNECT_WALLET": {
+      const mockAddress =
+        "0x" + action.privateKey.substring(0, 40).padStart(40, "0").toLowerCase();
+      return {
+        ...state,
+        privateKey: action.privateKey,
+        walletAddress: mockAddress,
+        isConnected: true,
+      };
+    }
+
+    case "RESET_GAME":
+      return initialState;
+
+    default:
+      return state;
+  }
+}
+
+interface GameContextValue {
+  state: GameState;
+  setGamePhase: (phase: "lobby" | "playing" | "gameOver") => void;
+  addPlayer: (name: string, walletAddress?: string) => void;
+  removePlayer: (id: string) => void;
+  startGame: () => void;
+  submitAnswer: (answer: string) => "correct" | "wrong" | "duplicate";
+  nextTurn: () => void;
+  decrementTime: () => void;
+  handleTimeout: () => void;
+  setCurrentInput: (input: string) => void;
+  setInputError: (error: string | null) => void;
+  setLastResult: (result: "correct" | "wrong" | "timeout" | null) => void;
+  connectWallet: (privateKey: string) => void;
+  resetGame: () => void;
+}
+
+const GameContext = createContext<GameContextValue | null>(null);
+
+export function GameProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(gameReducer, initialState);
+
+  const setGamePhase = useCallback(
+    (phase: "lobby" | "playing" | "gameOver") => {
+      dispatch({ type: "SET_GAME_PHASE", phase });
+    },
+    []
+  );
+
+  const addPlayer = useCallback((name: string, walletAddress?: string) => {
+    dispatch({ type: "ADD_PLAYER", name, walletAddress });
+  }, []);
+
+  const removePlayer = useCallback((id: string) => {
+    dispatch({ type: "REMOVE_PLAYER", id });
+  }, []);
+
+  const startGame = useCallback(() => {
+    dispatch({ type: "START_GAME" });
+  }, []);
+
+  const submitAnswer = useCallback(
+    (answer: string): "correct" | "wrong" | "duplicate" => {
+      const upperAnswer = answer.toUpperCase().trim();
+      if (state.usedTokens.includes(upperAnswer)) {
+        return "duplicate";
+      }
+      const isValid = validateToken(answer, state.currentLetters);
+      dispatch({ type: "SUBMIT_ANSWER", answer });
+      return isValid ? "correct" : "wrong";
+    },
+    [state.usedTokens, state.currentLetters]
+  );
+
+  const nextTurn = useCallback(() => {
+    dispatch({ type: "NEXT_TURN" });
+  }, []);
+
+  const decrementTime = useCallback(() => {
+    dispatch({ type: "DECREMENT_TIME" });
+  }, []);
+
+  const handleTimeout = useCallback(() => {
+    dispatch({ type: "HANDLE_TIMEOUT" });
+  }, []);
+
+  const setCurrentInput = useCallback((input: string) => {
+    dispatch({ type: "SET_CURRENT_INPUT", input });
+  }, []);
+
+  const setInputError = useCallback((error: string | null) => {
+    dispatch({ type: "SET_INPUT_ERROR", error });
+  }, []);
+
+  const setLastResult = useCallback(
+    (result: "correct" | "wrong" | "timeout" | null) => {
+      dispatch({ type: "SET_LAST_RESULT", result });
+    },
+    []
+  );
+
+  const connectWallet = useCallback((privateKey: string) => {
+    dispatch({ type: "CONNECT_WALLET", privateKey });
+  }, []);
+
+  const resetGame = useCallback(() => {
+    dispatch({ type: "RESET_GAME" });
+  }, []);
+
+  return (
+    <GameContext.Provider
+      value={{
+        state,
+        setGamePhase,
+        addPlayer,
+        removePlayer,
+        startGame,
+        submitAnswer,
+        nextTurn,
+        decrementTime,
+        handleTimeout,
+        setCurrentInput,
+        setInputError,
+        setLastResult,
+        connectWallet,
+        resetGame,
+      }}
+    >
+      {children}
+    </GameContext.Provider>
+  );
+}
+
+export function useGame() {
+  const context = useContext(GameContext);
+  if (!context) {
+    throw new Error("useGame must be used within a GameProvider");
+  }
+  return context;
+}

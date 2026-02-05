@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Trophy, Medal, RotateCcw, Crown } from "lucide-react";
-import type { Player } from "@/lib/game-store";
+import type { Player } from "@/lib/game-context";
 
 interface GameOverProps {
   winner: Player | null;

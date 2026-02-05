@@ -1,25 +1,13 @@
 "use client";
 
-import { useGameStore } from "@/lib/game-store";
+import { GameProvider, useGame } from "@/lib/game-context";
 import { GameLobby } from "@/components/game-lobby";
 import { GameScreen } from "@/components/game-screen";
 import { GameOver } from "@/components/game-over";
 
-export function CryptoBombParty() {
+function GameContent() {
   const {
-    gamePhase,
-    players,
-    currentPlayerIndex,
-    currentLetters,
-    timeRemaining,
-    maxTime,
-    roundNumber,
-    usedTokens,
-    currentInput,
-    inputError,
-    lastResult,
-    winner,
-    isConnected,
+    state,
     addPlayer,
     removePlayer,
     startGame,
@@ -32,27 +20,27 @@ export function CryptoBombParty() {
     setLastResult,
     connectWallet,
     resetGame,
-  } = useGameStore();
+  } = useGame();
 
-  if (gamePhase === "lobby") {
+  if (state.gamePhase === "lobby") {
     return (
       <GameLobby
-        players={players}
+        players={state.players}
         onAddPlayer={addPlayer}
         onRemovePlayer={removePlayer}
         onStartGame={startGame}
-        isConnected={isConnected}
+        isConnected={state.isConnected}
         onConnectWallet={connectWallet}
       />
     );
   }
 
-  if (gamePhase === "gameOver") {
+  if (state.gamePhase === "gameOver") {
     return (
       <GameOver
-        winner={winner}
-        players={players}
-        usedTokens={usedTokens}
+        winner={state.winner}
+        players={state.players}
+        usedTokens={state.usedTokens}
         onPlayAgain={resetGame}
       />
     );
@@ -60,16 +48,16 @@ export function CryptoBombParty() {
 
   return (
     <GameScreen
-      players={players}
-      currentPlayerIndex={currentPlayerIndex}
-      currentLetters={currentLetters}
-      timeRemaining={timeRemaining}
-      maxTime={maxTime}
-      roundNumber={roundNumber}
-      usedTokens={usedTokens}
-      currentInput={currentInput}
-      inputError={inputError}
-      lastResult={lastResult}
+      players={state.players}
+      currentPlayerIndex={state.currentPlayerIndex}
+      currentLetters={state.currentLetters}
+      timeRemaining={state.timeRemaining}
+      maxTime={state.maxTime}
+      roundNumber={state.roundNumber}
+      usedTokens={state.usedTokens}
+      currentInput={state.currentInput}
+      inputError={state.inputError}
+      lastResult={state.lastResult}
       onInputChange={setCurrentInput}
       onSubmit={submitAnswer}
       onNextTurn={nextTurn}
@@ -78,5 +66,13 @@ export function CryptoBombParty() {
       onSetInputError={setInputError}
       onSetLastResult={setLastResult}
     />
+  );
+}
+
+export function CryptoBombParty() {
+  return (
+    <GameProvider>
+      <GameContent />
+    </GameProvider>
   );
 }

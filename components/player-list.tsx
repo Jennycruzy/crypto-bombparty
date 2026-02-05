@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart, Crown, Skull } from "lucide-react";
-import type { Player } from "@/lib/game-store";
+import type { Player } from "@/lib/game-context";
 
 interface PlayerListProps {
   players: Player[];

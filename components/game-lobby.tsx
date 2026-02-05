@@ -16,7 +16,7 @@ import {
   Clock,
   Target,
 } from "lucide-react";
-import type { Player } from "@/lib/game-store";
+import type { Player } from "@/lib/game-context";
 
 interface GameLobbyProps {
   players: Player[];

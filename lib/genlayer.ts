@@ -1,10 +1,85 @@
-import { createClient, createAccount, generatePrivateKey } from "genlayer-js";
-import { testnetAsimov } from "genlayer-js/chains";
+// GenLayer SDK Mock Implementation
+// When deploying, replace with actual genlayer-js package imports:
+// import { createClient, createAccount, generatePrivateKey } from "genlayer-js";
+// import { testnetAsimov } from "genlayer-js/chains";
+
+// Mock chain configuration
+const testnetAsimov = {
+  id: "testnet-asimov",
+  name: "GenLayer Testnet Asimov",
+  rpcUrl: "https://testnet.genlayer.com/rpc",
+};
 
 // GenLayer contract address for the Bomb Party game
-// This should be set after deploying the contract
 const CONTRACT_ADDRESS =
   process.env.NEXT_PUBLIC_GENLAYER_CONTRACT_ADDRESS || "";
+
+// Mock implementation of GenLayer client
+interface GenLayerClient {
+  chain: typeof testnetAsimov;
+  account?: { address: string; privateKey: string };
+  initializeConsensusSmartContract: () => Promise<void>;
+  readContract: <T>(params: {
+    address: string;
+    functionName: string;
+    args: unknown[];
+  }) => Promise<T>;
+  writeContract: (params: {
+    address: string;
+    functionName: string;
+    args: unknown[];
+    value?: bigint;
+  }) => Promise<string>;
+}
+
+function generatePrivateKey(): string {
+  const chars = "0123456789abcdef";
+  let key = "0x";
+  for (let i = 0; i < 64; i++) {
+    key += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return key;
+}
+
+function createAccount(privateKey: string) {
+  // Derive address from private key (simplified mock)
+  const address =
+    "0x" + privateKey.slice(2, 42).padStart(40, "0").toLowerCase();
+  return { address, privateKey };
+}
+
+function createClient(options: {
+  chain: typeof testnetAsimov;
+  account?: ReturnType<typeof createAccount>;
+}): GenLayerClient {
+  return {
+    chain: options.chain,
+    account: options.account,
+    initializeConsensusSmartContract: async () => {
+      // Mock initialization
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    },
+    readContract: async <T>(params: {
+      address: string;
+      functionName: string;
+      args: unknown[];
+    }): Promise<T> => {
+      // Mock read - in production this calls the actual contract
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return null as T;
+    },
+    writeContract: async (params: {
+      address: string;
+      functionName: string;
+      args: unknown[];
+      value?: bigint;
+    }): Promise<string> => {
+      // Mock write - returns a fake transaction hash
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return "0x" + Math.random().toString(16).slice(2).padStart(64, "0");
+    },
+  };
+}
 
 // Create a client for reading contract state (no account needed)
 export function createReadClient() {
@@ -26,6 +101,9 @@ export function createWriteClient(privateKey?: string) {
     account,
   };
 }
+
+// Export mock functions for wallet generation
+export { generatePrivateKey, createAccount };
 
 // Game contract interface types
 export interface Player {
@@ -60,14 +138,14 @@ export async function getGameState(): Promise<GameState | null> {
 
   try {
     await client.initializeConsensusSmartContract();
-    const state = await client.readContract({
-      address: CONTRACT_ADDRESS as `0x${string}`,
+    const state = await client.readContract<GameState>({
+      address: CONTRACT_ADDRESS,
       functionName: "get_game_state",
       args: [],
     });
-    return state as GameState;
+    return state;
   } catch (error) {
-    console.error("[v0] Error reading game state:", error);
+    console.error("Error reading game state:", error);
     return null;
   }
 }
@@ -84,7 +162,7 @@ export async function joinGame(
 
   await client.initializeConsensusSmartContract();
   const txHash = await client.writeContract({
-    address: CONTRACT_ADDRESS as `0x${string}`,
+    address: CONTRACT_ADDRESS,
     functionName: "join_game",
     args: [roomId, username],
     value: stakeAmount,
@@ -104,7 +182,7 @@ export async function submitToken(
 
   await client.initializeConsensusSmartContract();
   const txHash = await client.writeContract({
-    address: CONTRACT_ADDRESS as `0x${string}`,
+    address: CONTRACT_ADDRESS,
     functionName: "submit_token",
     args: [roomId, tokenName],
     value: 0n,
@@ -123,7 +201,7 @@ export async function createRoom(
 
   await client.initializeConsensusSmartContract();
   const txHash = await client.writeContract({
-    address: CONTRACT_ADDRESS as `0x${string}`,
+    address: CONTRACT_ADDRESS,
     functionName: "create_room",
     args: [],
     value: stakeAmount,
@@ -133,8 +211,6 @@ export async function createRoom(
 }
 
 // Validate if a token name is a real cryptocurrency
-// In a real implementation, this would be validated by the GenLayer contract
-// using its web access capabilities to check CoinGecko/CoinMarketCap
 export function validateTokenLocally(
   tokenName: string,
   requiredLetters: string
@@ -142,11 +218,10 @@ export function validateTokenLocally(
   const upperToken = tokenName.toUpperCase();
   const upperLetters = requiredLetters.toUpperCase();
 
-  // Check if the token contains the required letter sequence
   return upperToken.includes(upperLetters);
 }
 
-// List of common crypto tokens for local validation/hints
+// List of common crypto tokens for local validation
 export const CRYPTO_TOKENS = [
   "Bitcoin",
   "Ethereum",
@@ -205,198 +280,11 @@ export const CRYPTO_TOKENS = [
   "dYdX",
   "GMX",
   "Gains",
-  "Kwenta",
-  "Lyra",
-  "Dopex",
-  "Ribbon",
-  "Opyn",
-  "Hegic",
-  "Premia",
-  "Jones",
-  "PlutusDAO",
-  "Radiant",
-  "Vela",
-  "Vertex",
-  "HMX",
-  "Level",
-  "MUX",
-  "Cap",
-  "Pika",
-  "Rage",
-  "Mango",
-  "Drift",
-  "Zeta",
-  "Phoenix",
-  "GooseFX",
-  "Hubble",
-  "Tulip",
-  "Francium",
-  "Apricot",
-  "Solend",
-  "Port",
-  "Jet",
-  "Larix",
-  "Oxygen",
-  "Parrot",
-  "Saber",
-  "Mercurial",
-  "Aldrin",
-  "Atrix",
-  "Crema",
-  "Cykura",
-  "Invariant",
-  "Lifinity",
-  "Saros",
-  "Stepn",
-  "Genopets",
-  "Aurory",
-  "Star Atlas",
-  "Cryowar",
-  "Panzerdogs",
-  "Nyan",
-  "Samoyedcoin",
-  "Bonk",
-  "Woof",
-  "Cope",
-  "Bonfida",
-  "Maps",
-  "Media",
-  "Grape",
-  "Polis",
-  "Samo",
-  "Sunny",
-  "Solanium",
-  "Civic",
-  "Render",
-  "Audius",
-  "Livepeer",
-  "Theta",
-  "Basic",
-  "Brave",
-  "Filecoin",
-  "Arweave",
-  "Storj",
-  "Siacoin",
-  "Ankr",
-  "Pocket",
-  "The Graph",
-  "API3",
-  "Band",
-  "DIA",
-  "Tellor",
-  "UMA",
-  "Augur",
-  "Gnosis",
-  "Polymarket",
-  "Manifold",
-  "Blur",
-  "LooksRare",
-  "X2Y2",
-  "Sudoswap",
-  "Gem",
-  "Genie",
-  "Foundation",
-  "SuperRare",
-  "Rarible",
-  "Zora",
-  "Manifold",
-  "Sound",
-  "Catalog",
-  "Glass",
-  "Mirror",
-  "Lens",
-  "Farcaster",
-  "friend.tech",
-  "Worldcoin",
-  "LayerZero",
-  "Wormhole",
-  "Axelar",
-  "Multichain",
-  "Celer",
-  "Synapse",
-  "Hop",
-  "Across",
-  "Stargate",
-  "Connext",
-  "Nomad",
-  "Router",
-  "Bungee",
-  "Socket",
-  "LI.FI",
-  "Rango",
-  "Via",
-  "deBridge",
-  "Allbridge",
-  "Portal",
-  "Rainbow",
-  "Jupiter",
-  "1inch",
-  "Paraswap",
-  "Matcha",
-  "Cowswap",
-  "Hashflow",
-  "Airswap",
-  "Tokenlon",
-  "DODO",
-  "WOO",
-  "Openocean",
-  "Firebird",
-  "Odos",
-  "Rubic",
-  "Swapzone",
-  "Changelly",
-  "Simpleswap",
-  "Changenow",
-  "Godex",
-  "Swapspace",
-  "Exolix",
-  "Fixedfloat",
-  "Stealthex",
-  "Letsexchange",
-  "Sideshift",
-  "Nexo",
-  "Celsius",
-  "BlockFi",
-  "Voyager",
-  "Gemini",
-  "Coinbase",
-  "Kraken",
-  "Binance",
-  "FTX",
-  "Bybit",
-  "OKX",
-  "KuCoin",
-  "Gate",
-  "Huobi",
-  "Bitget",
-  "MEXC",
-  "Bitfinex",
-  "Bitstamp",
-  "Deribit",
-  "Phemex",
-  "BitMEX",
   "Pepe",
   "Floki",
   "Wojak",
   "Turbo",
-  "Milady",
-  "Ben",
-  "PSYOP",
-  "LADYS",
-  "AIDOGE",
-  "SPONGE",
-  "SIMPSON",
-  "BITCOIN2",
-  "BOB",
-  "TOSHI",
-  "MONG",
-  "CHAD",
-  "JESUS",
-  "OGGY",
-  "APED",
-  "FOUR",
-  "NORMIE",
-  "BITCOIN",
+  "Bonk",
   "BTC",
   "ETH",
   "SOL",
@@ -439,18 +327,6 @@ export const CRYPTO_TOKENS = [
   "LRC",
   "RAY",
   "SRM",
-  "MNDE",
-  "stETH",
-  "rETH",
-  "FRAX",
-  "CVX",
-  "BAL",
-  "BNT",
-  "KNC",
-  "JOE",
-  "PERP",
-  "DYDX",
-  "GNS",
   "APE",
   "WLD",
   "SEI",
@@ -465,147 +341,52 @@ export const CRYPTO_TOKENS = [
   "FET",
   "AGIX",
   "OCEAN",
-  "NMR",
   "GRT",
   "FIL",
   "AR",
   "HNT",
-  "MOBILE",
-  "IOT",
-  "HONEY",
-  "ORCA",
-  "STEP",
-  "GENE",
   "BONK",
   "WEN",
-  "MYRO",
   "BOME",
-  "SLERF",
-  "POPCAT",
-  "MEW",
-  "TREMP",
-  "BODEN",
-  "MOTHER",
-  "DADDY",
+  "WIF",
+  "PEPE",
+  "FLOKI",
+  "DEGEN",
   "BRETT",
   "TOSHI",
-  "DEGEN",
-  "HIGHER",
-  "AERO",
-  "VIRTUAL",
   "PRIME",
   "BEAM",
   "PIXEL",
-  "RONIN",
   "RON",
-  "AKT",
-  "GRASS",
   "TAO",
   "ONDO",
   "ENA",
-  "ETHFI",
-  "REZ",
-  "EIGEN",
-  "ZRO",
-  "ZK",
   "STRK",
   "MANTA",
   "DYM",
   "ALT",
   "MODE",
   "BLAST",
-  "SCROLL",
-  "LINEA",
   "BASE",
   "ZKSYNC",
-  "PEPE",
-  "FLOKI",
-  "WIF",
   "NEIRO",
   "GOAT",
   "PNUT",
-  "ACT",
   "MOODENG",
   "SPX",
   "GIGA",
-  "FWOG",
-  "CHILLGUY",
   "AI16Z",
-  "GRIFFAIN",
   "FARTCOIN",
   "ZEREBRO",
   "ARC",
-  "SWARMS",
   "AIXBT",
-  "ELIZA",
-  "VVAIFU",
   "LUNA",
-  "LUNC",
-  "UST",
-  "USTC",
-  "MIM",
-  "SPELL",
-  "ICE",
-  "TIME",
-  "MEMO",
-  "OHM",
-  "KLIMA",
-  "BTRFLY",
-  "JPEG",
-  "LOOKS",
-  "BLUR",
-  "X2Y2",
-  "SUDO",
-  "GEM",
-  "RARE",
-  "RARI",
-  "ZORA",
-  "SOUND",
-  "LENS",
-  "FCAST",
-  "FRIEND",
-  "LZ",
-  "W",
-  "AXL",
-  "STG",
-  "SYN",
-  "HOP",
-  "ACX",
-  "BRIDGE",
-  "SOCKET",
-  "LIFI",
-  "VIA",
-  "DEBRIDGE",
-  "PORTAL",
-  "JUP",
-  "1INCH",
-  "PSP",
-  "COW",
-  "HASH",
-  "AIR",
-  "LON",
-  "DODO",
-  "WOO",
-  "OOE",
-  "RUBI",
-  "CEL",
-  "NEXO",
-  "BLOCK",
-  "VGX",
-  "GEM",
-  "COIN",
-  "KRAK",
   "BNB",
-  "FTT",
-  "BIT",
   "OKB",
   "KCS",
-  "GT",
-  "HT",
-  "BGB",
-  "MX",
+  "FTT",
   "LEO",
-  "DER",
-  "PT",
-  "BMEX",
+  "CRO",
+  "HT",
+  "GT",
 ];

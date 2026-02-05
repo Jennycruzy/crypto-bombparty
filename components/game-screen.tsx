@@ -6,7 +6,7 @@ import { LetterDisplay } from "@/components/letter-display";
 import { GameInput } from "@/components/game-input";
 import { PlayerList } from "@/components/player-list";
 import { UsedTokens } from "@/components/used-tokens";
-import type { Player } from "@/lib/game-store";
+import type { Player } from "@/lib/game-context";
 
 interface GameScreenProps {
   players: Player[];
