@@ -17,8 +17,7 @@
 // const account = createAccount();
 // =============================================
 
-const CONTRACT_ADDRESS =
-  process.env.NEXT_PUBLIC_GENLAYER_CONTRACT_ADDRESS || "";
+const CONTRACT_ADDRESS = "0x6e715b4432038ed8372405fea8d9749a0fdd2293c2bd1145235165751bf59df7";
 
 // ---------------------------------------------------------------------------
 // Mock SDK functions - Replace with real genlayer-js SDK calls after deploy
