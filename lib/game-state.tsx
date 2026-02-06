@@ -48,7 +48,8 @@ export interface LeaderboardEntry {
 }
 
 export interface GameState {
-  gamePhase: "lobby" | "playing" | "gameOver";
+  gamePhase: "welcome" | "lobby" | "playing" | "gameOver";
+  myUsername: string | null;
   players: Player[];
   currentPlayerIndex: number;
   currentLetters: string;
@@ -67,7 +68,9 @@ export interface GameState {
 }
 
 type GameAction =
-  | { type: "SET_GAME_PHASE"; phase: "lobby" | "playing" | "gameOver" }
+  | { type: "SET_GAME_PHASE"; phase: "welcome" | "lobby" | "playing" | "gameOver" }
+  | { type: "CREATE_ROOM"; username: string }
+  | { type: "JOIN_AND_ENTER"; username: string; code: string }
   | { type: "ADD_PLAYER"; name: string }
   | { type: "REMOVE_PLAYER"; id: string }
   | { type: "JOIN_ROOM"; code: string; name: string }
@@ -140,7 +143,8 @@ function buildLeaderboard(players: Player[]): LeaderboardEntry[] {
 }
 
 const initialState: GameState = {
-  gamePhase: "lobby",
+  gamePhase: "welcome",
+  myUsername: null,
   players: [],
   currentPlayerIndex: 0,
   currentLetters: "",
@@ -162,6 +166,45 @@ function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case "SET_GAME_PHASE":
       return { ...state, gamePhase: action.phase };
+
+    case "CREATE_ROOM":
+      return {
+        ...state,
+        gamePhase: "lobby",
+        myUsername: action.username,
+        roomCode: generateRoomCode(),
+        players: [
+          {
+            id: generateId(),
+            name: action.username,
+            score: 0,
+            lives: 3,
+            isActive: true,
+            eliminationOrder: null,
+          },
+        ],
+      };
+
+    case "JOIN_AND_ENTER": {
+      // In a real multiplayer setup, this would connect to a server.
+      // For local play, joining creates the room and adds the player.
+      return {
+        ...state,
+        gamePhase: "lobby",
+        myUsername: action.username,
+        roomCode: action.code,
+        players: [
+          {
+            id: generateId(),
+            name: action.username,
+            score: 0,
+            lives: 3,
+            isActive: true,
+            eliminationOrder: null,
+          },
+        ],
+      };
+    }
 
     case "ADD_PLAYER":
       return {
@@ -357,7 +400,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, lastResult: action.result };
 
     case "RESET_GAME":
-      return { ...initialState, roomCode: generateRoomCode() };
+      return { ...initialState, roomCode: generateRoomCode(), myUsername: null };
 
     default:
       return state;
@@ -366,7 +409,9 @@ function gameReducer(state: GameState, action: GameAction): GameState {
 
 interface GameContextValue {
   state: GameState;
-  setGamePhase: (phase: "lobby" | "playing" | "gameOver") => void;
+  setGamePhase: (phase: "welcome" | "lobby" | "playing" | "gameOver") => void;
+  createRoom: (username: string) => void;
+  joinAndEnter: (username: string, code: string) => void;
   addPlayer: (name: string) => void;
   removePlayer: (id: string) => void;
   joinRoom: (code: string, name: string) => void;
@@ -389,11 +434,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
   const setGamePhase = useCallback(
-    (phase: "lobby" | "playing" | "gameOver") => {
+    (phase: "welcome" | "lobby" | "playing" | "gameOver") => {
       dispatch({ type: "SET_GAME_PHASE", phase });
     },
     [],
   );
+
+  const createRoom = useCallback((username: string) => {
+    dispatch({ type: "CREATE_ROOM", username });
+  }, []);
+
+  const joinAndEnter = useCallback((username: string, code: string) => {
+    dispatch({ type: "JOIN_AND_ENTER", username, code });
+  }, []);
 
   const addPlayer = useCallback((name: string) => {
     dispatch({ type: "ADD_PLAYER", name });
@@ -466,6 +519,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       value={{
         state,
         setGamePhase,
+        createRoom,
+        joinAndEnter,
         addPlayer,
         removePlayer,
         joinRoom,

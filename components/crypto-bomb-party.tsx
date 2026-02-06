@@ -1,6 +1,7 @@
 "use client";
 
 import { GameProvider, useGame } from "@/lib/game-state";
+import { WelcomeScreen } from "@/components/welcome-screen";
 import { GameLobby } from "@/components/game-lobby";
 import { GameScreen } from "@/components/game-screen";
 import { GameOver } from "@/components/game-over";
@@ -8,6 +9,8 @@ import { GameOver } from "@/components/game-over";
 function GameContent() {
   const {
     state,
+    createRoom,
+    joinAndEnter,
     addPlayer,
     removePlayer,
     joinRoom,
@@ -23,6 +26,15 @@ function GameContent() {
     handleSessionTimeout,
     resetGame,
   } = useGame();
+
+  if (state.gamePhase === "welcome") {
+    return (
+      <WelcomeScreen
+        onCreateRoom={createRoom}
+        onJoinRoom={joinAndEnter}
+      />
+    );
+  }
 
   if (state.gamePhase === "lobby") {
     return (
