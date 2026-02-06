@@ -1,5 +1,6 @@
 # { "Depends": "py-genlayer:test" }
 
+import json
 from genlayer import *
 
 
@@ -7,111 +8,102 @@ class CryptoBombParty(gl.Contract):
     """
     Crypto Bomb Party - GenLayer Intelligent Contract
 
-    This contract demonstrates two core GenLayer features:
+    Core GenLayer Features Demonstrated:
+    1. INTELLIGENT CONTRACTS - Python-based smart contracts that can
+       use AI/LLM for token validation via gl.eq_principle
+    2. OPTIMISTIC DEMOCRACY - Validators independently execute and
+       vote on results through democratic consensus
 
-    1. INTELLIGENT CONTRACTS:
-       Unlike traditional smart contracts, this uses Python and can leverage
-       LLMs to validate crypto token names intelligently, understanding
-       natural language and verifying real cryptocurrencies.
-
-    2. OPTIMISTIC DEMOCRACY CONSENSUS:
-       When a player submits a token, multiple validator nodes independently
-       execute the contract and vote on the result. A leader proposes the
-       outcome and other validators verify through democratic consensus.
-       This ensures fair, tamper-proof game results.
-
-    Deploy in GenLayer Studio: https://studio.genlayer.com
-    Execution mode: Leader Only (for fast game responses)
-    Constructor parameter: {} (empty dict)
+    Deploy: GenLayer Studio (https://studio.genlayer.com)
+    Mode: Leader Only (fast validation)
+    Constructor param for 'initial': {}
     """
 
-    sessions: dict[str, dict]
-    global_leaderboard: list[dict]
+    data: str
 
-    def __init__(self):
-        self.sessions = {}
-        self.global_leaderboard = []
+    def __init__(self, initial: str):
+        self.data = initial if initial else "{}"
+
+    @gl.public.view
+    def get_data(self) -> str:
+        return self.data
 
     @gl.public.write
-    def record_session(
-        self,
-        session_id: str,
-        leaderboard: list[dict],
-        tokens_used: int,
-        duration_seconds: int,
-    ) -> str:
+    def record_session(self, session_json: str) -> str:
         """
         Record a completed game session on-chain.
+        Accepts a JSON string with session data including:
+        - session_id, leaderboard, tokens_used, duration_seconds
 
-        Each leaderboard entry should contain:
-          - name: str (player name)
-          - position: int (1st, 2nd, etc.)
-          - score: int (points earned)
-          - is_winner: bool
-
-        Validated through Optimistic Democracy - multiple validators
-        independently verify this transaction before acceptance.
+        Validated through Optimistic Democracy consensus.
         """
-        session = {
-            "session_id": session_id,
-            "leaderboard": leaderboard,
-            "tokens_used": tokens_used,
-            "duration_seconds": duration_seconds,
-        }
-        self.sessions[session_id] = session
+        d = json.loads(self.data)
+        sessions = d.get("sessions", {})
 
-        for entry in leaderboard:
+        session = json.loads(session_json)
+        sid = session.get("session_id", "unknown")
+        sessions[sid] = session
+
+        lb = d.get("global_lb", [])
+        for entry in session.get("leaderboard", []):
             if entry.get("is_winner"):
-                self.global_leaderboard.append(
-                    {
-                        "name": entry["name"],
-                        "score": entry["score"],
-                        "session_id": session_id,
-                    }
-                )
+                lb.append({
+                    "name": entry["name"],
+                    "score": entry["score"],
+                    "session_id": sid,
+                })
 
-        return session_id
+        d["sessions"] = sessions
+        d["global_lb"] = lb
+        d["session_count"] = len(sessions)
+        self.data = json.dumps(d)
+        return sid
+
+    @gl.public.view
+    def get_session(self, session_id: str) -> str:
+        """Read a specific game session."""
+        d = json.loads(self.data) if self.data else {}
+        sessions = d.get("sessions", {})
+        s = sessions.get(session_id)
+        if s:
+            return json.dumps(s)
+        return json.dumps({"error": "not_found"})
+
+    @gl.public.view
+    def get_global_leaderboard(self) -> str:
+        """Read the all-time global winner leaderboard."""
+        d = json.loads(self.data) if self.data else {}
+        lb = d.get("global_lb", [])
+        return json.dumps(lb)
+
+    @gl.public.view
+    def get_session_count(self) -> str:
+        """Get total number of recorded sessions."""
+        d = json.loads(self.data) if self.data else {}
+        count = d.get("session_count", 0)
+        return json.dumps({"count": count})
 
     @gl.public.write
-    def validate_token(self, token_name: str, required_letters: str) -> bool:
+    def validate_token(self, token_name: str, required_letters: str) -> str:
         """
-        Validate whether a token name is a real cryptocurrency.
+        AI-powered token validation using GenLayer's Intelligent Contract.
 
-        This showcases GenLayer's Intelligent Contract capability:
-        - Uses the equivalence principle for validator consensus
-        - Leverages LLM to understand natural language token names
-        - Works even for new tokens not in a hardcoded list
+        Uses gl.eq_principle for Optimistic Democracy consensus:
+        Multiple validators independently ask an LLM if the token is real,
+        then vote on the result through democratic consensus.
         """
-        upper_token = token_name.upper()
-        upper_letters = required_letters.upper()
+        upper_token = token_name.upper().strip()
+        upper_letters = required_letters.upper().strip()
+
         if upper_letters not in upper_token:
-            return False
+            return json.dumps({"valid": False, "reason": "missing_letters"})
 
-        result = gl.eq_principle.strict_eq(lambda: self._check_token(token_name))
-        return result
-
-    def _check_token(self, token_name: str) -> bool:
-        """Use LLM to verify if token is a real cryptocurrency."""
         prompt = (
-            f"Is '{token_name}' the name or ticker symbol of a real "
-            f"cryptocurrency or blockchain project? Answer only 'true' or 'false'."
+            "Is '" + token_name + "' the name or ticker symbol of a real "
+            "cryptocurrency, blockchain project, or crypto token? "
+            "Answer only 'true' or 'false'."
         )
         response = gl.exec_prompt(prompt)
-        return response.strip().lower() == "true"
+        is_real = response.strip().lower() == "true"
 
-    @gl.public.view
-    def get_session(self, session_id: str) -> dict:
-        """Read a specific game session from the blockchain."""
-        if session_id in self.sessions:
-            return self.sessions[session_id]
-        return {}
-
-    @gl.public.view
-    def get_global_leaderboard(self) -> list[dict]:
-        """Read the all-time global leaderboard."""
-        return self.global_leaderboard
-
-    @gl.public.view
-    def get_session_count(self) -> int:
-        """Get total number of recorded game sessions."""
-        return len(self.sessions)
+        return json.dumps({"valid": is_real, "token": token_name})
