@@ -9,160 +9,19 @@ import {
 } from "react";
 import { CRYPTO_TOKENS } from "./genlayer";
 
-// Letter combinations that can appear in crypto token names
 const LETTER_COMBINATIONS = [
-  "BIT",
-  "ETH",
-  "SOL",
-  "ADA",
-  "DOT",
-  "AVA",
-  "LIN",
-  "POL",
-  "UNI",
-  "AAV",
-  "COM",
-  "MAK",
-  "SYN",
-  "CUR",
-  "SUS",
-  "COS",
-  "ALG",
-  "TEZ",
-  "STE",
-  "RIP",
-  "DOG",
-  "SHI",
-  "ARB",
-  "OPT",
-  "FAN",
-  "NEA",
-  "HED",
-  "HAR",
-  "ZIL",
-  "DEC",
-  "SAN",
-  "AXI",
-  "GAL",
-  "ENJ",
-  "IMM",
-  "LOO",
-  "RAY",
-  "SER",
-  "ORC",
-  "MAR",
-  "LID",
-  "ROC",
-  "FRA",
-  "CON",
-  "BAL",
-  "BAN",
-  "KYB",
-  "TRA",
-  "PER",
-  "DYD",
-  "GMX",
-  "GAI",
-  "BON",
-  "PEP",
-  "FLO",
-  "WOJ",
-  "TUR",
-  "BTC",
-  "XRP",
-  "XLM",
-  "XTZ",
-  "LTC",
-  "MKR",
-  "SNX",
-  "YFI",
-  "CRV",
-  "CAK",
-  "ATO",
-  "EGL",
-  "ONE",
-  "MAN",
-  "AXS",
-  "LRC",
-  "SRM",
-  "CVX",
-  "BNT",
-  "KNC",
-  "JOE",
-  "GNS",
-  "WLD",
-  "SEI",
-  "SUI",
-  "APT",
-  "INJ",
-  "TIA",
-  "PYT",
-  "JTO",
-  "JUP",
-  "RND",
-  "FET",
-  "AGI",
-  "OCE",
-  "NMR",
-  "GRT",
-  "HNT",
-  "WEN",
-  "BOM",
-  "POP",
-  "MEW",
-  "DEG",
-  "AER",
-  "VIR",
-  "PRI",
-  "BEA",
-  "PIX",
-  "RON",
-  "AKT",
-  "GRA",
-  "TAO",
-  "OND",
-  "ENA",
-  "REZ",
-  "EIG",
-  "ZRO",
-  "ZKS",
-  "STR",
-  "DYM",
-  "ALT",
-  "MOD",
-  "BLA",
-  "SCR",
-  "BAS",
-  "WIF",
-  "NEI",
-  "GOA",
-  "PNU",
-  "ACT",
-  "MOO",
-  "SPX",
-  "GIG",
-  "CHI",
-  "FAR",
-  "ZER",
-  "SWA",
-  "AIX",
-  "ELI",
-  "LUN",
-  "UST",
-  "MIM",
-  "SPE",
-  "ICE",
-  "TIM",
-  "MEM",
-  "OHM",
-  "BTR",
-  "JPE",
-  "BNB",
-  "OKB",
-  "KCS",
-  "LEO",
-  "CRO",
+  "BIT","ETH","SOL","ADA","DOT","AVA","LIN","POL","UNI","AAV",
+  "COM","MAK","SYN","CUR","COS","ALG","TEZ","STE","RIP","DOG",
+  "SHI","ARB","OPT","FAN","NEA","HED","HAR","ZIL","SAN","AXI",
+  "GAL","ENJ","IMM","RAY","ORC","LID","GMX","GAI","BON","PEP",
+  "FLO","BTC","XRP","XLM","XTZ","LTC","MKR","SNX","YFI","CRV",
+  "CAK","ATO","ONE","MAN","AXS","WLD","SEI","SUI","APT","INJ",
+  "TIA","PYT","JTO","JUP","RND","FET","GRT","HNT","BOM","POP",
+  "MEW","RON","AKT","TAO","EIG","ZRO","ZKS","STR","DYM","BLA",
+  "SCR","BAS","WIF","BNB","OKB","CRO","LEO",
 ];
+
+export const SESSION_MAX_SECONDS = 15 * 60; // 15 minutes
 
 export interface Player {
   id: string;
@@ -170,6 +29,16 @@ export interface Player {
   score: number;
   lives: number;
   isActive: boolean;
+  eliminationOrder: number | null; // null = still alive, lower = eliminated later (better)
+}
+
+export interface LeaderboardEntry {
+  position: number;
+  name: string;
+  score: number;
+  lives: number;
+  eliminationOrder: number | null;
+  isWinner: boolean;
 }
 
 export interface GameState {
@@ -185,6 +54,9 @@ export interface GameState {
   inputError: string | null;
   lastResult: "correct" | "wrong" | "timeout" | null;
   winner: Player | null;
+  sessionTimeRemaining: number;
+  eliminationCount: number;
+  leaderboard: LeaderboardEntry[];
 }
 
 type GameAction =
@@ -199,6 +71,8 @@ type GameAction =
   | { type: "SET_CURRENT_INPUT"; input: string }
   | { type: "SET_INPUT_ERROR"; error: string | null }
   | { type: "SET_LAST_RESULT"; result: "correct" | "wrong" | "timeout" | null }
+  | { type: "DECREMENT_SESSION_TIME" }
+  | { type: "SESSION_TIMEOUT" }
   | { type: "RESET_GAME" };
 
 function generateLetters(): string {
@@ -214,17 +88,38 @@ function generateId(): string {
 function validateToken(token: string, letters: string): boolean {
   const upperToken = token.toUpperCase().trim();
   const upperLetters = letters.toUpperCase();
-
-  if (!upperToken.includes(upperLetters)) {
-    return false;
-  }
-
+  if (!upperToken.includes(upperLetters)) return false;
   return CRYPTO_TOKENS.some(
     (t) =>
       t.toUpperCase() === upperToken ||
       t.toUpperCase().includes(upperToken) ||
-      upperToken.includes(t.toUpperCase())
+      upperToken.includes(t.toUpperCase()),
   );
+}
+
+function buildLeaderboard(players: Player[]): LeaderboardEntry[] {
+  const sorted = [...players].sort((a, b) => {
+    // Winner (still active) first
+    if (a.isActive && !b.isActive) return -1;
+    if (!a.isActive && b.isActive) return 1;
+    // Among active: sort by score descending
+    if (a.isActive && b.isActive) return b.score - a.score;
+    // Among eliminated: later elimination = better (higher eliminationOrder = eliminated later)
+    const aOrder = a.eliminationOrder ?? 0;
+    const bOrder = b.eliminationOrder ?? 0;
+    if (bOrder !== aOrder) return bOrder - aOrder;
+    // Tiebreak by score
+    return b.score - a.score;
+  });
+
+  return sorted.map((p, idx) => ({
+    position: idx + 1,
+    name: p.name,
+    score: p.score,
+    lives: p.lives,
+    eliminationOrder: p.eliminationOrder,
+    isWinner: idx === 0 && p.isActive,
+  }));
 }
 
 const initialState: GameState = {
@@ -240,6 +135,9 @@ const initialState: GameState = {
   inputError: null,
   lastResult: null,
   winner: null,
+  sessionTimeRemaining: SESSION_MAX_SECONDS,
+  eliminationCount: 0,
+  leaderboard: [],
 };
 
 function gameReducer(state: GameState, action: GameAction): GameState {
@@ -258,6 +156,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
             score: 0,
             lives: 3,
             isActive: true,
+            eliminationOrder: null,
           },
         ],
       };
@@ -278,19 +177,21 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         usedTokens: [],
         currentPlayerIndex: 0,
         winner: null,
+        sessionTimeRemaining: SESSION_MAX_SECONDS,
+        eliminationCount: 0,
+        leaderboard: [],
         players: state.players.map((p) => ({
           ...p,
           score: 0,
           lives: 3,
           isActive: true,
+          eliminationOrder: null,
         })),
       };
 
     case "SUBMIT_ANSWER": {
       const upperAnswer = action.answer.toUpperCase().trim();
-      if (state.usedTokens.includes(upperAnswer)) {
-        return state;
-      }
+      if (state.usedTokens.includes(upperAnswer)) return state;
       const isValid = validateToken(action.answer, state.currentLetters);
       if (isValid) {
         const updatedPlayers = [...state.players];
@@ -312,10 +213,12 @@ function gameReducer(state: GameState, action: GameAction): GameState {
     case "NEXT_TURN": {
       const activePlayers = state.players.filter((p) => p.isActive);
       if (activePlayers.length <= 1) {
+        const leaderboard = buildLeaderboard(state.players);
         return {
           ...state,
           gamePhase: "gameOver",
           winner: activePlayers[0] || null,
+          leaderboard,
         };
       }
 
@@ -352,6 +255,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
     case "HANDLE_TIMEOUT": {
       const updatedPlayers = [...state.players];
       const currentPlayer = updatedPlayers[state.currentPlayerIndex];
+      let newElimCount = state.eliminationCount;
 
       if (currentPlayer.lives > 1) {
         updatedPlayers[state.currentPlayerIndex] = {
@@ -359,10 +263,12 @@ function gameReducer(state: GameState, action: GameAction): GameState {
           lives: currentPlayer.lives - 1,
         };
       } else {
+        newElimCount += 1;
         updatedPlayers[state.currentPlayerIndex] = {
           ...currentPlayer,
           lives: 0,
           isActive: false,
+          eliminationOrder: newElimCount,
         };
       }
 
@@ -370,6 +276,35 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         players: updatedPlayers,
         lastResult: "timeout",
+        eliminationCount: newElimCount,
+      };
+    }
+
+    case "DECREMENT_SESSION_TIME":
+      return {
+        ...state,
+        sessionTimeRemaining: Math.max(0, state.sessionTimeRemaining - 1),
+      };
+
+    case "SESSION_TIMEOUT": {
+      // Time's up - rank all remaining active players by score, then eliminate them
+      const finalPlayers = state.players.map((p) => {
+        if (p.isActive) {
+          return { ...p };
+        }
+        return p;
+      });
+      const leaderboard = buildLeaderboard(finalPlayers);
+      // The player with the highest score among active wins
+      const activeSorted = finalPlayers
+        .filter((p) => p.isActive)
+        .sort((a, b) => b.score - a.score);
+      return {
+        ...state,
+        gamePhase: "gameOver",
+        winner: activeSorted[0] || null,
+        players: finalPlayers,
+        leaderboard,
       };
     }
 
@@ -403,8 +338,9 @@ interface GameContextValue {
   setCurrentInput: (input: string) => void;
   setInputError: (error: string | null) => void;
   setLastResult: (result: "correct" | "wrong" | "timeout" | null) => void;
+  decrementSessionTime: () => void;
+  handleSessionTimeout: () => void;
   resetGame: () => void;
-  connectWallet: () => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -416,7 +352,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (phase: "lobby" | "playing" | "gameOver") => {
       dispatch({ type: "SET_GAME_PHASE", phase });
     },
-    []
+    [],
   );
 
   const addPlayer = useCallback((name: string) => {
@@ -434,14 +370,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const submitAnswer = useCallback(
     (answer: string): "correct" | "wrong" | "duplicate" => {
       const upperAnswer = answer.toUpperCase().trim();
-      if (state.usedTokens.includes(upperAnswer)) {
-        return "duplicate";
-      }
+      if (state.usedTokens.includes(upperAnswer)) return "duplicate";
       const isValid = validateToken(answer, state.currentLetters);
       dispatch({ type: "SUBMIT_ANSWER", answer });
       return isValid ? "correct" : "wrong";
     },
-    [state.usedTokens, state.currentLetters]
+    [state.usedTokens, state.currentLetters],
   );
 
   const nextTurn = useCallback(() => {
@@ -468,8 +402,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (result: "correct" | "wrong" | "timeout" | null) => {
       dispatch({ type: "SET_LAST_RESULT", result });
     },
-    []
+    [],
   );
+
+  const decrementSessionTime = useCallback(() => {
+    dispatch({ type: "DECREMENT_SESSION_TIME" });
+  }, []);
+
+  const handleSessionTimeout = useCallback(() => {
+    dispatch({ type: "SESSION_TIMEOUT" });
+  }, []);
 
   const resetGame = useCallback(() => {
     dispatch({ type: "RESET_GAME" });
@@ -490,6 +432,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setCurrentInput,
         setInputError,
         setLastResult,
+        decrementSessionTime,
+        handleSessionTimeout,
         resetGame,
       }}
     >

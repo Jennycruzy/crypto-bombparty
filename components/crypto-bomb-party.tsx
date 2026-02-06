@@ -18,6 +18,8 @@ function GameContent() {
     setCurrentInput,
     setInputError,
     setLastResult,
+    decrementSessionTime,
+    handleSessionTimeout,
     resetGame,
   } = useGame();
 
@@ -38,6 +40,8 @@ function GameContent() {
         winner={state.winner}
         players={state.players}
         usedTokens={state.usedTokens}
+        leaderboard={state.leaderboard}
+        sessionTimeRemaining={state.sessionTimeRemaining}
         onPlayAgain={resetGame}
       />
     );
@@ -55,6 +59,7 @@ function GameContent() {
       currentInput={state.currentInput}
       inputError={state.inputError}
       lastResult={state.lastResult}
+      sessionTimeRemaining={state.sessionTimeRemaining}
       onInputChange={setCurrentInput}
       onSubmit={submitAnswer}
       onNextTurn={nextTurn}
@@ -62,6 +67,8 @@ function GameContent() {
       onHandleTimeout={handleTimeout}
       onSetInputError={setInputError}
       onSetLastResult={setLastResult}
+      onDecrementSessionTime={decrementSessionTime}
+      onSessionTimeout={handleSessionTimeout}
     />
   );
 }

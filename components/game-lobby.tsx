@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PlayerList } from "@/components/player-list";
-import { UserPlus, Play, Trophy, Clock, Target } from "lucide-react";
+import { UserPlus, Play, Trophy, Clock, Target, Shield, Vote, Cpu } from "lucide-react";
 import type { Player } from "@/lib/game-state";
 
 interface GameLobbyProps {
@@ -55,6 +55,20 @@ export function GameLobby({
             <p className="text-lg md:text-xl text-muted-foreground max-w-md mx-auto">
               Name cryptocurrency tokens before the bomb explodes!
             </p>
+            <div className="flex items-center justify-center gap-4 mt-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Cpu className="w-3 h-3 text-primary" />
+                Intelligent Contracts
+              </span>
+              <span className="flex items-center gap-1">
+                <Vote className="w-3 h-3 text-primary" />
+                Optimistic Democracy
+              </span>
+              <span className="flex items-center gap-1">
+                <Shield className="w-3 h-3 text-primary" />
+                On-Chain
+              </span>
+            </div>
           </div>
 
           {/* How to Play */}
@@ -78,7 +92,7 @@ export function GameLobby({
                 </div>
                 <h3 className="font-semibold mb-1">Beat the Clock</h3>
                 <p className="text-sm text-muted-foreground">
-                  Answer before the timer runs out or lose a life
+                  Answer before the bomb explodes. Sessions last max 15 minutes.
                 </p>
               </CardContent>
             </Card>
@@ -194,11 +208,11 @@ export function GameLobby({
             >
               GenLayer
             </a>{" "}
-            Intelligent Contracts
+            Intelligent Contracts &amp; Optimistic Democracy
           </p>
           <p>
             Made with{" "}
-            <span className="text-red-500 inline-block animate-pulse">&hearts;</span>{" "}
+            <span className="text-red-500 inline-block animate-pulse">{"&hearts;"}</span>{" "}
             by{" "}
             <span className="text-primary font-semibold">jennycruzy</span>
           </p>

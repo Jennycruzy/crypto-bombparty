@@ -6,6 +6,7 @@ import { LetterDisplay } from "@/components/letter-display";
 import { GameInput } from "@/components/game-input";
 import { PlayerList } from "@/components/player-list";
 import { UsedTokens } from "@/components/used-tokens";
+import { Timer, Shield, Vote } from "lucide-react";
 import type { Player } from "@/lib/game-state";
 
 interface GameScreenProps {
@@ -19,6 +20,7 @@ interface GameScreenProps {
   currentInput: string;
   inputError: string | null;
   lastResult: "correct" | "wrong" | "timeout" | null;
+  sessionTimeRemaining: number;
   onInputChange: (value: string) => void;
   onSubmit: (answer: string) => "correct" | "wrong" | "duplicate";
   onNextTurn: () => void;
@@ -26,6 +28,14 @@ interface GameScreenProps {
   onHandleTimeout: () => void;
   onSetInputError: (error: string | null) => void;
   onSetLastResult: (result: "correct" | "wrong" | "timeout" | null) => void;
+  onDecrementSessionTime: () => void;
+  onSessionTimeout: () => void;
+}
+
+function formatSessionTime(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
 }
 
 export function GameScreen({
@@ -39,6 +49,7 @@ export function GameScreen({
   currentInput,
   inputError,
   lastResult,
+  sessionTimeRemaining,
   onInputChange,
   onSubmit,
   onNextTurn,
@@ -46,32 +57,46 @@ export function GameScreen({
   onHandleTimeout,
   onSetInputError,
   onSetLastResult,
+  onDecrementSessionTime,
+  onSessionTimeout,
 }: GameScreenProps) {
   const [isExploding, setIsExploding] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
 
   const currentPlayer = players[currentPlayerIndex];
 
-  // Timer logic
+  // Per-turn timer
   useEffect(() => {
     if (isPaused || isExploding) return;
-
     const timer = setInterval(() => {
-      if (timeRemaining > 0) {
-        onDecrementTime();
-      }
+      if (timeRemaining > 0) onDecrementTime();
     }, 1000);
-
     return () => clearInterval(timer);
   }, [timeRemaining, isPaused, isExploding, onDecrementTime]);
 
-  // Handle timeout
+  // Session timer (15 minutes)
+  useEffect(() => {
+    if (isPaused || isExploding) return;
+    const timer = setInterval(() => {
+      if (sessionTimeRemaining > 0) {
+        onDecrementSessionTime();
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [sessionTimeRemaining, isPaused, isExploding, onDecrementSessionTime]);
+
+  // Session timeout handler
+  useEffect(() => {
+    if (sessionTimeRemaining === 0) {
+      onSessionTimeout();
+    }
+  }, [sessionTimeRemaining, onSessionTimeout]);
+
+  // Handle per-turn timeout
   useEffect(() => {
     if (timeRemaining === 0 && !isExploding) {
       setIsExploding(true);
       onHandleTimeout();
-
-      // Reset after explosion animation
       setTimeout(() => {
         setIsExploding(false);
         onNextTurn();
@@ -82,15 +107,12 @@ export function GameScreen({
   const handleSubmit = useCallback(
     (answer: string) => {
       const result = onSubmit(answer);
-
       if (result === "duplicate") {
         onSetInputError("Token already used!");
         return;
       }
-
       if (result === "correct") {
         onSetLastResult("correct");
-        // Brief pause to show success, then next turn
         setIsPaused(true);
         setTimeout(() => {
           setIsPaused(false);
@@ -101,8 +123,11 @@ export function GameScreen({
         onSetInputError("Not a valid crypto token!");
       }
     },
-    [onSubmit, onSetInputError, onSetLastResult, onNextTurn]
+    [onSubmit, onSetInputError, onSetLastResult, onNextTurn],
   );
+
+  const sessionUrgent = sessionTimeRemaining <= 60;
+  const sessionWarning = sessionTimeRemaining <= 180 && !sessionUrgent;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -115,6 +140,22 @@ export function GameScreen({
           </h1>
 
           <div className="flex items-center gap-4 text-sm">
+            {/* Session Timer */}
+            <div
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border ${
+                sessionUrgent
+                  ? "border-destructive bg-destructive/10 text-destructive animate-pulse"
+                  : sessionWarning
+                    ? "border-yellow-500 bg-yellow-500/10 text-yellow-500"
+                    : "border-border bg-card text-muted-foreground"
+              }`}
+            >
+              <Timer className="w-4 h-4" />
+              <span className="font-mono font-bold">
+                {formatSessionTime(sessionTimeRemaining)}
+              </span>
+            </div>
+
             <div className="flex items-center gap-2">
               <span className="text-muted-foreground">Round</span>
               <span className="font-mono font-bold text-primary">
@@ -122,8 +163,22 @@ export function GameScreen({
               </span>
             </div>
             <div className="hidden md:flex items-center gap-2">
-              <span className="text-muted-foreground">Tokens Used</span>
+              <span className="text-muted-foreground">Tokens</span>
               <span className="font-mono font-bold">{usedTokens.length}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* GenLayer Consensus Banner */}
+        <div className="border-t border-border bg-primary/5 px-4 py-1.5">
+          <div className="container mx-auto flex items-center justify-center gap-6 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Shield className="w-3 h-3 text-primary" />
+              <span>Intelligent Contract Validated</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Vote className="w-3 h-3 text-primary" />
+              <span>Optimistic Democracy Consensus</span>
             </div>
           </div>
         </div>
@@ -132,7 +187,6 @@ export function GameScreen({
       {/* Main Game Area */}
       <main className="flex-1 container mx-auto px-4 py-6 md:py-10">
         <div className="grid lg:grid-cols-[1fr,300px] gap-8 max-w-6xl mx-auto">
-          {/* Game Area */}
           <div className="space-y-8">
             {/* Current Player Banner */}
             <div className="text-center">
@@ -204,13 +258,14 @@ export function GameScreen({
             >
               GenLayer
             </a>{" "}
-            Intelligent Contracts
+            Intelligent Contracts &amp; Optimistic Democracy
           </p>
           <p>
             Made with{" "}
-            <span className="text-red-500 inline-block animate-pulse">&hearts;</span>{" "}
-            by{" "}
-            <span className="text-primary font-semibold">jennycruzy</span>
+            <span className="text-red-500 inline-block animate-pulse">
+              {"&hearts;"}
+            </span>{" "}
+            by <span className="text-primary font-semibold">jennycruzy</span>
           </p>
         </div>
       </footer>
