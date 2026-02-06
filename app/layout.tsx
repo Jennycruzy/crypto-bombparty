@@ -18,7 +18,7 @@ const spaceMono = Space_Mono({
 export const metadata: Metadata = {
   title: "Crypto Bomb Party - Name Tokens Before the Bomb Explodes!",
   description:
-    "A thrilling multiplayer word game where you name cryptocurrency tokens before the timer runs out. Powered by GenLayer blockchain.",
+    "A thrilling multiplayer word game where you name cryptocurrency tokens before the timer runs out. Powered by GenLayer Intelligent Contracts and Optimistic Democracy consensus.",
 };
 
 export const viewport: Viewport = {

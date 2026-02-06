@@ -26,16 +26,8 @@ interface GameOverProps {
 
 function getPositionLabel(pos: number): string {
   const labels = [
-    "1st",
-    "2nd",
-    "3rd",
-    "4th",
-    "5th",
-    "6th",
-    "7th",
-    "8th",
-    "9th",
-    "10th",
+    "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th",
+    "9th", "10th", "11th", "12th", "13th", "14th", "15th",
   ];
   return labels[pos - 1] || `${pos}th`;
 }
@@ -68,7 +60,7 @@ export function GameOver({
   // Build leaderboard from players if not provided (fallback)
   const entries: LeaderboardEntry[] =
     leaderboard.length > 0
-      ? leaderboard.slice(0, 10)
+      ? leaderboard.slice(0, 15)
       : [...players]
           .sort((a, b) => b.score - a.score)
           .map((p, idx) => ({
@@ -79,7 +71,7 @@ export function GameOver({
             eliminationOrder: p.eliminationOrder,
             isWinner: idx === 0 && p.isActive,
           }))
-          .slice(0, 10);
+          .slice(0, 15);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -306,7 +298,7 @@ export function GameOver({
             <p>
               Made with{" "}
               <span className="text-red-500 inline-block animate-pulse">
-                {"&hearts;"}
+                {"\u2665"}
               </span>{" "}
               by <span className="text-primary font-semibold">jennycruzy</span>
             </p>

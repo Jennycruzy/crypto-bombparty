@@ -263,7 +263,7 @@ export function GameScreen({
           <p>
             Made with{" "}
             <span className="text-red-500 inline-block animate-pulse">
-              {"&hearts;"}
+              {"\u2665"}
             </span>{" "}
             by <span className="text-primary font-semibold">jennycruzy</span>
           </p>

@@ -10,6 +10,7 @@ function GameContent() {
     state,
     addPlayer,
     removePlayer,
+    joinRoom,
     startGame,
     submitAnswer,
     nextTurn,
@@ -27,9 +28,11 @@ function GameContent() {
     return (
       <GameLobby
         players={state.players}
+        roomCode={state.roomCode}
         onAddPlayer={addPlayer}
         onRemovePlayer={removePlayer}
         onStartGame={startGame}
+        onJoinRoom={joinRoom}
       />
     );
   }

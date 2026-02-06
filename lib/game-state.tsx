@@ -18,7 +18,13 @@ const LETTER_COMBINATIONS = [
   "CAK","ATO","ONE","MAN","AXS","WLD","SEI","SUI","APT","INJ",
   "TIA","PYT","JTO","JUP","RND","FET","GRT","HNT","BOM","POP",
   "MEW","RON","AKT","TAO","EIG","ZRO","ZKS","STR","DYM","BLA",
-  "SCR","BAS","WIF","BNB","OKB","CRO","LEO",
+  "SCR","BAS","WIF","BNB","OKB","CRO","LEO","KAS","FIL","VEC",
+  "HYP","TRX","MNT","MOD","LUN","OSM","CEL","KAV","FLR","KAI",
+  "QNT","IOT","JAS","FLO","MIN","TON","BLU","RUN","GNO","LRC",
+  "CKB","ERG","KDA","ROS","KLA","PHA","CHI","SAF","BIC","GEL",
+  "ALC","MOR","COV","DUN","ARK","GOL","MAP","CEN","TRU","NOT",
+  "MAJ","DOG","HAM","CAT","POR","GIG","SPX","MOO","PNU","GOA",
+  "REN","BAL","BAN","KYB","INC","MAV","VEL","AER","FRX","CVX",
 ];
 
 export const SESSION_MAX_SECONDS = 15 * 60; // 15 minutes
@@ -57,12 +63,14 @@ export interface GameState {
   sessionTimeRemaining: number;
   eliminationCount: number;
   leaderboard: LeaderboardEntry[];
+  roomCode: string;
 }
 
 type GameAction =
   | { type: "SET_GAME_PHASE"; phase: "lobby" | "playing" | "gameOver" }
   | { type: "ADD_PLAYER"; name: string }
   | { type: "REMOVE_PLAYER"; id: string }
+  | { type: "JOIN_ROOM"; code: string; name: string }
   | { type: "START_GAME" }
   | { type: "SUBMIT_ANSWER"; answer: string }
   | { type: "NEXT_TURN" }
@@ -83,6 +91,15 @@ function generateLetters(): string {
 
 function generateId(): string {
   return Math.random().toString(36).substring(2, 9);
+}
+
+function generateRoomCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
 }
 
 function validateToken(token: string, letters: string): boolean {
@@ -138,6 +155,7 @@ const initialState: GameState = {
   sessionTimeRemaining: SESSION_MAX_SECONDS,
   eliminationCount: 0,
   leaderboard: [],
+  roomCode: generateRoomCode(),
 };
 
 function gameReducer(state: GameState, action: GameAction): GameState {
@@ -166,6 +184,27 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         players: state.players.filter((p) => p.id !== action.id),
       };
+
+    case "JOIN_ROOM": {
+      // Auto-join: if the code matches this room, add the player
+      if (action.code !== state.roomCode) return state;
+      if (state.players.length >= 15) return state;
+      if (state.players.some((p) => p.name === action.name)) return state;
+      return {
+        ...state,
+        players: [
+          ...state.players,
+          {
+            id: generateId(),
+            name: action.name,
+            score: 0,
+            lives: 3,
+            isActive: true,
+            eliminationOrder: null,
+          },
+        ],
+      };
+    }
 
     case "START_GAME":
       return {
@@ -318,7 +357,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, lastResult: action.result };
 
     case "RESET_GAME":
-      return initialState;
+      return { ...initialState, roomCode: generateRoomCode() };
 
     default:
       return state;
@@ -330,6 +369,7 @@ interface GameContextValue {
   setGamePhase: (phase: "lobby" | "playing" | "gameOver") => void;
   addPlayer: (name: string) => void;
   removePlayer: (id: string) => void;
+  joinRoom: (code: string, name: string) => void;
   startGame: () => void;
   submitAnswer: (answer: string) => "correct" | "wrong" | "duplicate";
   nextTurn: () => void;
@@ -361,6 +401,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const removePlayer = useCallback((id: string) => {
     dispatch({ type: "REMOVE_PLAYER", id });
+  }, []);
+
+  const joinRoom = useCallback((code: string, name: string) => {
+    dispatch({ type: "JOIN_ROOM", code, name });
   }, []);
 
   const startGame = useCallback(() => {
@@ -424,6 +468,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setGamePhase,
         addPlayer,
         removePlayer,
+        joinRoom,
         startGame,
         submitAnswer,
         nextTurn,

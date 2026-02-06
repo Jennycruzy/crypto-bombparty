@@ -6,30 +6,54 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PlayerList } from "@/components/player-list";
-import { UserPlus, Play, Trophy, Clock, Target, Shield, Vote, Cpu } from "lucide-react";
+import { UserPlus, Play, Trophy, Clock, Target, Users, Share2 } from "lucide-react";
 import type { Player } from "@/lib/game-state";
 
 interface GameLobbyProps {
   players: Player[];
+  roomCode: string;
   onAddPlayer: (name: string) => void;
   onRemovePlayer: (id: string) => void;
   onStartGame: () => void;
+  onJoinRoom: (code: string, name: string) => void;
 }
 
 export function GameLobby({
   players,
+  roomCode,
   onAddPlayer,
   onRemovePlayer,
   onStartGame,
+  onJoinRoom,
 }: GameLobbyProps) {
   const [playerName, setPlayerName] = useState("");
+  const [joinCode, setJoinCode] = useState("");
+  const [joinName, setJoinName] = useState("");
+  const [showJoin, setShowJoin] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const handleAddPlayer = (e: React.FormEvent) => {
     e.preventDefault();
-    if (playerName.trim()) {
+    if (playerName.trim() && players.length < 15) {
       onAddPlayer(playerName.trim());
       setPlayerName("");
     }
+  };
+
+  const handleJoinRoom = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (joinCode.trim() && joinName.trim()) {
+      onJoinRoom(joinCode.trim(), joinName.trim());
+      setJoinCode("");
+      setJoinName("");
+      setShowJoin(false);
+    }
+  };
+
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(roomCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -55,20 +79,7 @@ export function GameLobby({
             <p className="text-lg md:text-xl text-muted-foreground max-w-md mx-auto">
               Name cryptocurrency tokens before the bomb explodes!
             </p>
-            <div className="flex items-center justify-center gap-4 mt-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Cpu className="w-3 h-3 text-primary" />
-                Intelligent Contracts
-              </span>
-              <span className="flex items-center gap-1">
-                <Vote className="w-3 h-3 text-primary" />
-                Optimistic Democracy
-              </span>
-              <span className="flex items-center gap-1">
-                <Shield className="w-3 h-3 text-primary" />
-                On-Chain
-              </span>
-            </div>
+
           </div>
 
           {/* How to Play */}
@@ -141,17 +152,67 @@ export function GameLobby({
                   </Button>
                 </form>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Add 2-8 players to start the game
+                  Add 2-15 players to start the game ({players.length}/15)
                 </p>
               </CardContent>
             </Card>
           </div>
 
-          {/* Right Column - Player List & Start */}
+          {/* Right Column - Room Code, Join, Player List & Start */}
           <div className="space-y-6">
+            {/* Room Code */}
+            <Card className="bg-card border-primary/30">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Room Code</p>
+                    <p className="text-2xl font-mono font-bold text-primary tracking-wider">{roomCode}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={handleCopyCode} className="bg-transparent">
+                      <Share2 className="w-4 h-4 mr-1" />
+                      {copied ? "Copied!" : "Share"}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setShowJoin(!showJoin)} className="bg-transparent">
+                      <Users className="w-4 h-4 mr-1" />
+                      Join
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Share this code with friends so they can join your room
+                </p>
+
+                {showJoin && (
+                  <form onSubmit={handleJoinRoom} className="mt-4 space-y-2 border-t border-border pt-4">
+                    <p className="text-sm font-medium text-foreground">Join a Room</p>
+                    <Input
+                      type="text"
+                      placeholder="Enter room code..."
+                      value={joinCode}
+                      onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                      className="font-mono"
+                      maxLength={6}
+                    />
+                    <Input
+                      type="text"
+                      placeholder="Your name..."
+                      value={joinName}
+                      onChange={(e) => setJoinName(e.target.value)}
+                      maxLength={20}
+                    />
+                    <Button type="submit" disabled={!joinCode.trim() || !joinName.trim()} className="w-full">
+                      <Users className="w-4 h-4 mr-2" />
+                      Join Room
+                    </Button>
+                  </form>
+                )}
+              </CardContent>
+            </Card>
+
             <Card className="bg-card border-border">
               <CardHeader>
-                <CardTitle className="text-lg">Players ({players.length}/8)</CardTitle>
+                <CardTitle className="text-lg">Players ({players.length}/15)</CardTitle>
               </CardHeader>
               <CardContent>
                 <PlayerList
@@ -212,7 +273,7 @@ export function GameLobby({
           </p>
           <p>
             Made with{" "}
-            <span className="text-red-500 inline-block animate-pulse">{"&hearts;"}</span>{" "}
+            <span className="text-red-500 inline-block animate-pulse">{"\u2665"}</span>{" "}
             by{" "}
             <span className="text-primary font-semibold">jennycruzy</span>
           </p>
