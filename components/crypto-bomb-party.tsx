@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { GameProvider, useGame } from "@/lib/game-state";
+import { GameProvider, useGame, setLiveTokenList } from "@/lib/game-state";
 import { useRoom } from "@/hooks/use-room";
+import { useTokens } from "@/hooks/use-tokens";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { GameLobby } from "@/components/game-lobby";
 import { GameScreen } from "@/components/game-screen";
@@ -41,6 +42,15 @@ function GameContent() {
     joinRoom,
     startGame: startRoomGame,
   } = useRoom();
+
+  // Fetch live tokens from CoinGecko/CoinMarketCap and sync into game validator
+  const { tokens: liveTokens } = useTokens();
+
+  useEffect(() => {
+    if (liveTokens.length > 0) {
+      setLiveTokenList(liveTokens);
+    }
+  }, [liveTokens]);
 
   const [myUsername, setMyUsername] = useState<string | null>(null);
   const [phase, setPhase] = useState<

@@ -106,11 +106,21 @@ function generateRoomCode(): string {
   return code;
 }
 
+// Default validator uses static list, but can be overridden with live tokens
+let liveTokenList: string[] = [];
+
+export function setLiveTokenList(tokens: string[]) {
+  liveTokenList = tokens;
+}
+
 function validateToken(token: string, letters: string): boolean {
   const upperToken = token.toUpperCase().trim();
   const upperLetters = letters.toUpperCase();
   if (!upperToken.includes(upperLetters)) return false;
-  return CRYPTO_TOKENS.some(
+
+  // Check against live tokens first (from CoinGecko/CoinMarketCap API), then static fallback
+  const allTokens = liveTokenList.length > 0 ? liveTokenList : CRYPTO_TOKENS;
+  return allTokens.some(
     (t) =>
       t.toUpperCase() === upperToken ||
       t.toUpperCase().includes(upperToken) ||
