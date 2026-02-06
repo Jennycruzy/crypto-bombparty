@@ -75,6 +75,7 @@ type GameAction =
   | { type: "REMOVE_PLAYER"; id: string }
   | { type: "JOIN_ROOM"; code: string; name: string }
   | { type: "START_GAME" }
+  | { type: "SYNC_AND_START"; playerNames: string[] }
   | { type: "SUBMIT_ANSWER"; answer: string }
   | { type: "NEXT_TURN" }
   | { type: "DECREMENT_TIME" }
@@ -271,6 +272,31 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         })),
       };
 
+    case "SYNC_AND_START": {
+      const syncedPlayers = action.playerNames.map((name) => ({
+        id: generateId(),
+        name,
+        score: 0,
+        lives: 3,
+        isActive: true,
+        eliminationOrder: null,
+      }));
+      return {
+        ...state,
+        gamePhase: "playing",
+        players: syncedPlayers,
+        currentLetters: generateLetters(),
+        timeRemaining: 10,
+        roundNumber: 1,
+        usedTokens: [],
+        currentPlayerIndex: 0,
+        winner: null,
+        sessionTimeRemaining: SESSION_MAX_SECONDS,
+        eliminationCount: 0,
+        leaderboard: [],
+      };
+    }
+
     case "SUBMIT_ANSWER": {
       const upperAnswer = action.answer.toUpperCase().trim();
       if (state.usedTokens.includes(upperAnswer)) return state;
@@ -416,6 +442,7 @@ interface GameContextValue {
   removePlayer: (id: string) => void;
   joinRoom: (code: string, name: string) => void;
   startGame: () => void;
+  syncAndStart: (playerNames: string[]) => void;
   submitAnswer: (answer: string) => "correct" | "wrong" | "duplicate";
   nextTurn: () => void;
   decrementTime: () => void;
@@ -462,6 +489,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const startGame = useCallback(() => {
     dispatch({ type: "START_GAME" });
+  }, []);
+
+  const syncAndStart = useCallback((playerNames: string[]) => {
+    dispatch({ type: "SYNC_AND_START", playerNames });
   }, []);
 
   const submitAnswer = useCallback(
@@ -525,6 +556,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         removePlayer,
         joinRoom,
         startGame,
+        syncAndStart,
         submitAnswer,
         nextTurn,
         decrementTime,
